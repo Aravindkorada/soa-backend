@@ -1,0 +1,23 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: ORDER-SERVICE
+  datasource:
+    url: jdbc:h2:mem:apothecary_orders_test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    database-platform: org.hibernate.dialect.H2Dialect
+
+eureka:
+  client:
+    enabled: false
+
+jwt:
+  secret: c29tZXN1cGVyc2VjcmV0a2V5Zm9yYXBvdGhlY2FyeWV4cHJlc3NwaGFybWFjeWFwcDIwMjY=

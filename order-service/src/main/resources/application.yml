@@ -1,0 +1,90 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: ORDER-SERVICE
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:mysql}
+
+feign:
+  okhttp:
+    enabled: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    instance-id: ${spring.application.name}:${server.port}
+    prefer-ip-address: true
+    status-page-url-path: /
+    home-page-url-path: /
+
+jwt:
+  secret: ${JWT_SECRET:c29tZXN1cGVyc2VjcmV0a2V5Zm9yYXBvdGhlY2FyeWV4cHJlc3NwaGFybWFjeWFwcDIwMjY=}
+
+
+info:
+  app:
+    name: Order Service
+    description: E-Pharmaceutical Order Processing and Management Service
+    version: 1.0.0
+    port: 8083
+    endpoints: /api/orders
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+    info:
+      enabled: true
+  info:
+    env:
+      enabled: true
+
+logging:
+  level:
+    com.apothecary.order: INFO
+    org.springframework.security: WARN
+
+---
+# H2 Embedded Profile (Default: zero-config instant startup with file persistence)
+spring:
+  config:
+    activate:
+      on-profile: h2
+  datasource:
+    url: jdbc:h2:file:./data/apothecary_orders;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MySQL;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+
+---
+# MySQL Production Profile
+spring:
+  config:
+    activate:
+      on-profile: mysql
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/apothecary_orders?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:Aravind@12345}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect

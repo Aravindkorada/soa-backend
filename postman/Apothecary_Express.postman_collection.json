@@ -1,0 +1,693 @@
+{
+  "info": {
+    "name": "PS007 Apothecary Express — Complete Evaluation Collection",
+    "_postman_id": "c7a82e81-8b24-4f51-b841-3b7654b0a421",
+    "description": "Comprehensive Postman test collection for PS007 - E-Pharmaceutical Supply Chain & Order Fulfillment Platform. Demonstrates Microservice Implementation, JWT Authentication, and CRUD Operations with Spring Cloud Load Balancing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "customerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdMedicineId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "createdOrderId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "registeredUserId",
+      "value": "2",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Rubric 1: Microservice Implementation & Discovery",
+      "item": [
+        {
+          "name": "1. Eureka Discovery Server Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8761"
+          }
+        },
+        {
+          "name": "2. Gateway Root API Directory",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/"
+          }
+        },
+        {
+          "name": "3. Gateway Actuator Routes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/actuator/gateway/routes"
+          }
+        },
+        {
+          "name": "4. User Service Health Check",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/actuator/health"
+          }
+        },
+        {
+          "name": "5. Medicine Service Instance 1 Health Check",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8082/actuator/health"
+          }
+        },
+        {
+          "name": "6. Medicine Service Instance 2 Health Check (Load Balanced)",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8084/actuator/health"
+          }
+        },
+        {
+          "name": "7. Order Service Health Check",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8083/actuator/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rubric 2: JWT Authentication & Authorization",
+      "item": [
+        {
+          "name": "Step 1: Register New Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var data = pm.response.json();",
+                  "if (data.token) {",
+                  "    pm.collectionVariables.set('customerToken', data.token);",
+                  "}",
+                  "if (data.userId) {",
+                  "    pm.collectionVariables.set('registeredUserId', data.userId.toString());",
+                  "}",
+                  "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Returns JWT token', function () { pm.expect(data.token).to.be.a('string'); });",
+                  "pm.test('Never exposes password', function () { pm.expect(data.password).to.be.undefined; });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Pharmacist\",\n  \"email\": \"alice.eval@apothecary.com\",\n  \"password\": \"Customer@123\",\n  \"phone\": \"+1-800-555-4321\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "register"]
+            }
+          }
+        },
+        {
+          "name": "Step 2: Login as Admin (Extracts adminToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var data = pm.response.json();",
+                  "if (data.token) {",
+                  "    pm.collectionVariables.set('adminToken', data.token);",
+                  "}",
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Role is ADMIN', function () { pm.expect(data.role).to.eql('ADMIN'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@apothecary.com\",\n  \"password\": \"Admin@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "login"]
+            }
+          }
+        },
+        {
+          "name": "Step 2b: Login as Customer (Extracts customerToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var data = pm.response.json();",
+                  "if (data.token) {",
+                  "    pm.collectionVariables.set('customerToken', data.token);",
+                  "}",
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Role is CUSTOMER', function () { pm.expect(data.role).to.eql('CUSTOMER'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@apothecary.com\",\n  \"password\": \"Customer@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "login"]
+            }
+          }
+        },
+        {
+          "name": "Step 3: Access Protected Endpoint Without Token (Rejection 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Protected endpoint rejects unauthenticated request with 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "profile"]
+            }
+          }
+        },
+        {
+          "name": "Step 4: Access Protected Endpoint With Valid Token (Success 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Authenticated request succeeds with 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "profile"]
+            }
+          }
+        },
+        {
+          "name": "Step 5: Access Restricted Admin Endpoint with Customer Token (Forbidden 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Customer role denied from Admin endpoint with 403 Forbidden', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rubric 3: CRUD Operations",
+      "item": [
+        {
+          "name": "Medicine CRUD: 1. POST /api/medicines (Create Medicine - Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var data = pm.response.json();",
+                  "if (data.id) { pm.collectionVariables.set('createdMedicineId', data.id.toString()); }",
+                  "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Azithromycin 500mg Film-Coated\",\n  \"description\": \"Macrolide antibiotic used for respiratory and skin infections.\",\n  \"manufacturer\": \"Apex BioPharma\",\n  \"category\": \"Antibiotics\",\n  \"prescriptionRequired\": true,\n  \"price\": 65.50,\n  \"stockQuantity\": 50,\n  \"expiryDate\": \"2027-10-31\",\n  \"batchNumber\": \"BATCH-AZM-2026X\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "medicines"]
+            }
+          }
+        },
+        {
+          "name": "Medicine CRUD: 2. GET /api/medicines (List Medicines - Public)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "medicines"]
+            }
+          }
+        },
+        {
+          "name": "Medicine CRUD: 3. GET /api/medicines/{id} (Retrieve Medicine - Public)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "medicines", "1"]
+            }
+          }
+        },
+        {
+          "name": "Medicine CRUD: 4. PUT /api/medicines/{id} (Update Medicine - Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paracetamol 500mg Extra Strength Tablets\",\n  \"description\": \"Fast-acting antipyretic and analgesic for fever and pain relief.\",\n  \"manufacturer\": \"Apothecary Pharma Ltd\",\n  \"category\": \"Analgesics\",\n  \"prescriptionRequired\": false,\n  \"price\": 14.00,\n  \"stockQuantity\": 10,\n  \"expiryDate\": \"2028-06-30\",\n  \"batchNumber\": \"BATCH-PCM-2026A\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "medicines", "1"]
+            }
+          }
+        },
+        {
+          "name": "Medicine CRUD: 5. GET /api/medicines/{id}/stock (Check Stock)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/1/stock",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "medicines", "1", "stock"]
+            }
+          }
+        },
+        {
+          "name": "Medicine CRUD: 6. PATCH /api/medicines/{id}/stock (Update Stock Safely - Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stockQuantity\": 25\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/1/stock",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "medicines", "1", "stock"]
+            }
+          }
+        },
+        {
+          "name": "Medicine CRUD: 7. DELETE /api/medicines/{id} (Delete Medicine - Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/{{createdMedicineId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "medicines", "{{createdMedicineId}}"]
+            }
+          }
+        },
+        {
+          "name": "Order CRUD: 1. POST /api/orders (Place Order - Customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var data = pm.response.json();",
+                  "if (data.id) { pm.collectionVariables.set('createdOrderId', data.id.toString()); }",
+                  "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Order status is CONFIRMED', function () { pm.expect(data.status).to.eql('CONFIRMED'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": \"742 Evergreen Terrace, Springfield, IL\",\n  \"idempotencyKey\": \"ORD-DEMO-001\",\n  \"items\": [\n    {\n      \"medicineId\": 1,\n      \"quantity\": 2\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders"]
+            }
+          }
+        },
+        {
+          "name": "Order CRUD: 2. GET /api/orders (List Authorized Orders)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders"]
+            }
+          }
+        },
+        {
+          "name": "Order CRUD: 3. GET /api/orders/{id} (Retrieve Order by ID)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{createdOrderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders", "{{createdOrderId}}"]
+            }
+          }
+        },
+        {
+          "name": "Order CRUD: 4. GET /api/orders/customer/{customerId} (Ownership Validation)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/customer/2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders", "customer", "2"]
+            }
+          }
+        },
+        {
+          "name": "Order CRUD: 5. POST /api/orders with Insufficient Stock (Rejection 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejected with 400 Bad Request due to insufficient stock', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": \"123 Baker Street, London\",\n  \"items\": [\n    {\n      \"medicineId\": 1,\n      \"quantity\": 99999\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders"]
+            }
+          }
+        },
+        {
+          "name": "Order CRUD: 6. PATCH /api/orders/{id}/status (Update Order Status - Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PROCESSING\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{createdOrderId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders", "{{createdOrderId}}", "status"]
+            }
+          }
+        },
+        {
+          "name": "Order CRUD: 7. PUT /api/orders/{id}/cancel (Cancel Order & Restore Stock)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var data = pm.response.json();",
+                  "pm.test('Order status becomes CANCELLED', function () { pm.expect(data.status).to.eql('CANCELLED'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{createdOrderId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders", "{{createdOrderId}}", "cancel"]
+            }
+          }
+        },
+        {
+          "name": "User CRUD: 1. POST /api/users/register (Register User)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bob Smith\",\n  \"email\": \"bob.crud@apothecary.com\",\n  \"password\": \"Bob@12345\",\n  \"phone\": \"+1-800-555-8888\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "register"]
+            }
+          }
+        },
+        {
+          "name": "User CRUD: 2. GET /api/users/{id} (Retrieve Authorized User Details)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "2"]
+            }
+          }
+        },
+        {
+          "name": "User CRUD: 3. GET /api/users (List Users for Administrators)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            }
+          }
+        },
+        {
+          "name": "User CRUD: 4. PUT /api/users/{id} (Update User Profile)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Pharmacist Customer Updated\",\n  \"phone\": \"+1-800-555-9999\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/2",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "2"]
+            }
+          }
+        },
+        {
+          "name": "User CRUD: 5. DELETE /api/users/{id} (Delete/Deactivate User - Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{registeredUserId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{registeredUserId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rubric 3B: Load Balancing Demonstration",
+      "item": [
+        {
+          "name": "1. GET /api/medicines/instance-info (Send Repeatedly: Observe Port 8082 vs 8084)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var data = pm.response.json();",
+                  "var servedPort = pm.response.headers.get('X-Served-By-Port') || data.port;",
+                  "console.log('>>> [LOAD BALANCER] Response served by Medicine Service on Port: ' + servedPort);",
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Port is either 8082 or 8084', function () { pm.expect(['8082', '8084']).to.include(servedPort.toString()); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/instance-info",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "medicines", "instance-info"]
+            }
+          }
+        },
+        {
+          "name": "2. GET /api/medicines (Catalog Request with X-Served-By-Port Header)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var port = pm.response.headers.get('X-Served-By-Port');",
+                  "console.log('>>> Catalog routed to Port: ' + port);",
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "medicines"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
